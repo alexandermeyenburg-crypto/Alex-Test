@@ -23,9 +23,14 @@ export function createScene() {
   const ambient = new THREE.AmbientLight(0xffffff, 0.65);
   scene.add(ambient);
 
-  const sun = new THREE.DirectionalLight(0xfff4e0, 1.4);
+  const sun = new THREE.DirectionalLight(0xfff4e0, 1.2);
   sun.position.set(0.5, 1, 0.3).normalize();
   scene.add(sun);
+
+  // Gegenlicht, damit sonnenabgewandte Flächen nicht absaufen
+  const fill = new THREE.DirectionalLight(0xdde8ff, 0.35);
+  fill.position.set(-0.5, 0.4, -0.4).normalize();
+  scene.add(fill);
 
   return scene;
 }

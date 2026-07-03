@@ -1,23 +1,35 @@
 import * as THREE from 'three';
+import { moveWithCollisions } from './physics.js';
 
-// Spieler: Position, Bewegung, Sprung-Physik.
-// Phase 1: Kollision nur mit flachem Boden (y = 0).
-// Ab Phase 2/3 wird die Kollision gegen die Voxel-Welt ersetzt.
+// Spieler: Position (Fußpunkt), Bewegung, Sprung — Kollision gegen die Voxel-Welt.
 
-export const EYE_HEIGHT = 1.7;
+export const EYE_HEIGHT = 1.62;
 
 const MOVE_SPEED = 5.5;
 const GRAVITY = -24;
 const JUMP_VELOCITY = 8.5;
-const GROUND_Y = 0;
+const VOID_RESET_Y = -16;
 
 export class Player {
-  constructor(controls) {
+  constructor(controls, world) {
     this.controls = controls;
-    // position = Fußpunkt des Spielers
-    this.position = new THREE.Vector3(0, GROUND_Y, 5);
+    this.world = world;
+    this.position = new THREE.Vector3(0.5, 40, 0.5);
     this.velocity = new THREE.Vector3();
-    this.onGround = true;
+    this.onGround = false;
+    this.spawnPoint = this.position.clone();
+  }
+
+  spawnAt(x, z) {
+    const surface = this.world.surfaceHeight(Math.floor(x), Math.floor(z));
+    this.position.set(x, surface + 1, z);
+    this.velocity.set(0, 0, 0);
+    this.spawnPoint = this.position.clone();
+  }
+
+  respawn() {
+    this.position.copy(this.spawnPoint);
+    this.velocity.set(0, 0, 0);
   }
 
   update(dt) {
@@ -44,16 +56,15 @@ export class Player {
 
     this.velocity.y += GRAVITY * dt;
 
-    this.position.x += this.velocity.x * dt;
-    this.position.y += this.velocity.y * dt;
-    this.position.z += this.velocity.z * dt;
+    this.onGround = moveWithCollisions(
+      this.world,
+      this.position,
+      this.velocity,
+      dt
+    );
 
-    // Flacher Boden (Phase 1)
-    if (this.position.y <= GROUND_Y) {
-      this.position.y = GROUND_Y;
-      this.velocity.y = 0;
-      this.onGround = true;
-    }
+    // Sicherheitsnetz: aus der Welt gefallen → zurück zum Spawn
+    if (this.position.y < VOID_RESET_Y) this.respawn();
   }
 
   applyToCamera(camera) {

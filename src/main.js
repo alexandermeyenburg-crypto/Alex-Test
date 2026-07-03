@@ -1,8 +1,8 @@
-import * as THREE from 'three';
 import { createRenderer, createScene, createCamera, handleResize } from './core/scene.js';
 import { Controls } from './player/controls.js';
 import { Player } from './player/player.js';
 import { DebugOverlay } from './ui/debug.js';
+import { World, RENDER_DISTANCE, CHUNK_X } from './world/world.js';
 
 const container = document.getElementById('app');
 const lockOverlay = document.getElementById('lock-overlay');
@@ -13,31 +13,28 @@ const scene = createScene();
 const camera = createCamera();
 handleResize(renderer, camera);
 
+// Seed aus URL (?seed=123), sonst fester Standard-Seed → reproduzierbare Welt
+const params = new URLSearchParams(window.location.search);
+const seed = Number.parseInt(params.get('seed') ?? '1337', 10) || 1337;
+
+const world = new World(scene, seed);
 const controls = new Controls(renderer.domElement, lockOverlay);
-const player = new Player(controls);
+const player = new Player(controls, world);
 const debug = new DebugOverlay(debugElement);
 
-// --- Phase-1-Testszene: Boden + ein Test-Würfel ---
+// Nebel passend zur Render-Distanz, damit die Weltkante nicht sichtbar ist
+const viewRange = RENDER_DISTANCE * CHUNK_X;
+scene.fog.near = viewRange * 0.55;
+scene.fog.far = viewRange * 0.95;
 
-const ground = new THREE.Mesh(
-  new THREE.PlaneGeometry(200, 200),
-  new THREE.MeshLambertMaterial({ color: 0x567d46 })
-);
-ground.rotation.x = -Math.PI / 2;
-scene.add(ground);
+// Startbereich synchron generieren, dann Spieler auf der Oberfläche spawnen
+world.pregenerate(0, 0);
+player.spawnAt(0.5, 0.5);
 
-const grid = new THREE.GridHelper(200, 200, 0x000000, 0x33502c);
-grid.position.y = 0.01;
-scene.add(grid);
-
-const testCube = new THREE.Mesh(
-  new THREE.BoxGeometry(1, 1, 1),
-  new THREE.MeshLambertMaterial({ color: 0xb5651d })
-);
-testCube.position.set(0, 0.5, 0);
-scene.add(testCube);
-
-// --- Render-Loop mit festem Physik-Schritt-Limit ---
+debug.extra = () => {
+  const s = world.stats();
+  return `\nSeed: ${seed}\nChunks: ${s.meshed} gemesht / ${s.total} geladen / ${s.queued} in Queue`;
+};
 
 const MAX_DT = 0.05; // verhindert Physik-Sprünge nach Tab-Wechsel
 
@@ -51,6 +48,7 @@ function loop(now) {
     player.update(dt);
   }
   player.applyToCamera(camera);
+  world.update(player.position);
 
   debug.update(dt, player);
   controls.endFrame();
