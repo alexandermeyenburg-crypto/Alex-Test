@@ -4,6 +4,10 @@ import { Player } from './player/player.js';
 import { DebugOverlay } from './ui/debug.js';
 import { World, RENDER_DISTANCE, CHUNK_X } from './world/world.js';
 import { BlockInteraction } from './player/interaction.js';
+import { Inventory, HOTBAR_SIZE } from './items/inventory.js';
+import { CraftingGrid } from './items/crafting.js';
+import { itemDef, dropForBlock } from './items/items.js';
+import { InventoryUI } from './ui/inventory-ui.js';
 
 const container = document.getElementById('app');
 const lockOverlay = document.getElementById('lock-overlay');
@@ -24,8 +28,42 @@ const player = new Player(controls, world);
 const interaction = new BlockInteraction(world, camera, player, controls, scene);
 const debug = new DebugOverlay(debugElement);
 
+// --- Inventar & Crafting ---
+const inventory = new Inventory();
+const craftGrid = new CraftingGrid();
+const inventoryUI = new InventoryUI(
+  inventory,
+  craftGrid,
+  controls,
+  renderer.domElement
+);
+
+// Abgebaute Blöcke landen im Inventar; gesetzt wird das gewählte Hotbar-Item
+interaction.onBreak = (blockId) => {
+  const drop = dropForBlock(blockId);
+  if (drop !== null) inventory.add(drop, 1);
+};
+interaction.getPlaceBlock = () => {
+  const s = inventory.selectedSlot();
+  if (!s) return null;
+  return itemDef(s.id).blockId ?? null;
+};
+interaction.onPlace = () => inventory.takeFromSlot(inventory.selected, 1) === 1;
+
+// Mausrad wechselt den Hotbar-Slot
+document.addEventListener('wheel', (e) => {
+  if (!controls.isLocked) return;
+  const dir = e.deltaY > 0 ? 1 : -1;
+  inventory.select(
+    (inventory.selected + dir + HOTBAR_SIZE) % HOTBAR_SIZE
+  );
+});
+
 // Test-Hooks (für automatisierte Verifikation; im Spiel ohne Wirkung)
-window.__game = { world, player, camera, controls, interaction };
+window.__game = {
+  world, player, camera, controls, interaction,
+  inventory, craftGrid, inventoryUI,
+};
 
 // Nebel passend zur Render-Distanz, damit die Weltkante nicht sichtbar ist
 const viewRange = RENDER_DISTANCE * CHUNK_X;
@@ -50,6 +88,10 @@ function loop(now) {
   lastTime = now;
 
   if (controls.isLocked) {
+    if (controls.wasPressed('KeyE')) inventoryUI.open();
+    for (let i = 1; i <= HOTBAR_SIZE; i++) {
+      if (controls.wasPressed('Digit' + i)) inventory.select(i - 1);
+    }
     player.update(dt);
   }
   player.applyToCamera(camera);

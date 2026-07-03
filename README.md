@@ -19,7 +19,9 @@ npm run build   # Produktions-Build nach dist/
 | Maus | Umsehen |
 | Leertaste | Springen |
 | Linksklick | Block abbauen |
-| Rechtsklick | Block setzen |
+| Rechtsklick | Block setzen (gewähltes Hotbar-Item) |
+| 1–9 / Mausrad | Hotbar-Slot wählen |
+| E | Inventar & Crafting öffnen/schließen |
 | ESC | Maus freigeben |
 
 ## Projektstruktur
@@ -33,6 +35,10 @@ src/
   player/physics.js  AABB-Kollision gegen die Voxel-Welt
   player/raycast.js  Voxel-Raycast (Amanatides-Woo DDA)
   player/interaction.js Bauen/Abbauen, Block-Highlight
+  items/items.js     Item-Registry (Blöcke + Barren/Pistole/Patronen)
+  items/inventory.js Inventar: 36 Slots, Stapeln, Verbrauch
+  items/crafting.js  Rezepte + 2×2-Crafting-Grid (shapeless)
+  ui/inventory-ui.js Hotbar, Inventar-Panel, Crafting-UI
   ui/debug.js        FPS-/Positions-/Chunk-Overlay
   world/blocks.js    Block-Registry (IDs, Farben, solide?)
   world/noise.js     Seeded Simplex-Noise + fBm
@@ -42,7 +48,34 @@ src/
   world/world.js     Chunk-Verwaltung, Laden/Entladen, Block-API
 ```
 
-## Status: Phase 3 — Bauen & Abbauen ✅
+## Status: Phase 4 — Inventar & Crafting ✅
+
+**Was funktioniert:**
+- Inventar mit 36 Slots (9 Hotbar + 27 Haupt), Stapelgrößen (64, Pistole 1);
+  abgebaute Blöcke landen im Inventar und stapeln korrekt
+- Hotbar mit Auswahl per Tasten 1–9 und Mausrad; Rechtsklick setzt das
+  gewählte Block-Item und verbraucht genau 1
+- Inventar-UI mit Taste `E`: blockiert Kamera/Bewegung, Stapel per Klick
+  bewegen (Linksklick ganze Stapel, Rechtsklick einzeln/halb)
+- Crafting 2×2 (shapeless): 5 Rezepte inkl. **Pistole** (3 Eisenbarren +
+  1 Stein) und **Patronen** (1 Barren → 8) als Vorbereitung für Phase 5
+- Neu im Terrain: **Eisenerz-Adern** im Stein (deterministisch aus dem Seed);
+  neuer craftbarer Block **Steinziegel**
+
+**Verifiziert (automatisiert):**
+- Inventar-Logik: Stapeln bis 64, Overflow, consume über mehrere Slots,
+  volles Inventar meldet Rest
+- Alle 5 Rezepte erzeugen exakt ihren Output; ungültige Kombinationen nicht;
+  Verbrauch genau 1 pro belegtem Slot; Item-Erhaltung über den kompletten
+  UI-Fluss (kein Verlust, keine Duplikation)
+- Browser-Test: Abbau → Inventar, E öffnet/schließt, Kamera blockiert,
+  Crafting per UI-Klicks, Setzen mit Verbrauch, keine Konsolenfehler
+
+**Bekannte Grenzen (Phase 4):**
+- Bei vollem Inventar verfallen weitere Drops (keine Item-Entities am Boden)
+- Kein Ofen/Schmelzen: Erz → Barren geht direkt im 2×2-Grid (bewusst vereinfacht)
+
+## Phase 3 — Bauen & Abbauen ✅
 
 **Was funktioniert:**
 - Voxel-Raycast von der Kameramitte (DDA, Reichweite 5 Blöcke) — trifft exakt
@@ -63,7 +96,6 @@ src/
   kein Festklemmen, keine Konsolenfehler
 
 **Bekannte Grenzen (Phase 3):**
-- Gesetzter Block ist fest „Erde" — die Blockwahl kommt mit dem Inventar (Phase 4)
 - Kein Abbau-Fortschritt/Timer: Blöcke brechen sofort
 
 ## Phase 2 — Voxel-Welt & Chunk-System ✅

@@ -13,6 +13,8 @@ export class Controls {
     this.pitch = 0;
     this.keys = new Set();
     this.isLocked = false;
+    // true, solange ein UI (Inventar) offen ist → „Klicken zum Spielen" unterdrücken
+    this.overlaySuppressed = false;
 
     // Einmalige Tastendrücke (z. B. Springen), die pro Frame abgefragt werden
     this.pressedThisFrame = new Set();
@@ -23,7 +25,7 @@ export class Controls {
 
     document.addEventListener('pointerlockchange', () => {
       this.isLocked = document.pointerLockElement === this.domElement;
-      lockOverlay.classList.toggle('hidden', this.isLocked);
+      this.refreshOverlay();
       if (!this.isLocked) this.keys.clear();
     });
 
@@ -43,6 +45,13 @@ export class Controls {
     document.addEventListener('keyup', (e) => {
       this.keys.delete(e.code);
     });
+  }
+
+  refreshOverlay() {
+    this.lockOverlay.classList.toggle(
+      'hidden',
+      this.isLocked || this.overlaySuppressed
+    );
   }
 
   isDown(code) {

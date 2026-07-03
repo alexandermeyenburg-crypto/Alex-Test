@@ -6,6 +6,8 @@ export const BLOCK = {
   GRASS: 1,
   DIRT: 2,
   STONE: 3,
+  STONE_BRICKS: 4,
+  IRON_ORE: 5,
 };
 
 export const BLOCK_DEFS = {
@@ -35,6 +37,24 @@ export const BLOCK_DEFS = {
       top: [0.58, 0.58, 0.6],
       side: [0.55, 0.55, 0.57],
       bottom: [0.52, 0.52, 0.54],
+    },
+  },
+  [BLOCK.STONE_BRICKS]: {
+    name: 'Steinziegel',
+    solid: true,
+    colors: {
+      top: [0.64, 0.65, 0.7],
+      side: [0.6, 0.61, 0.67],
+      bottom: [0.56, 0.57, 0.62],
+    },
+  },
+  [BLOCK.IRON_ORE]: {
+    name: 'Eisenerz',
+    solid: true,
+    colors: {
+      top: [0.68, 0.6, 0.5],
+      side: [0.65, 0.57, 0.47],
+      bottom: [0.6, 0.53, 0.44],
     },
   },
 };
