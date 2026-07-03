@@ -6,7 +6,7 @@ import { World, RENDER_DISTANCE, CHUNK_X } from './world/world.js';
 import { BlockInteraction } from './player/interaction.js';
 import { Inventory, HOTBAR_SIZE } from './items/inventory.js';
 import { CraftingGrid } from './items/crafting.js';
-import { itemDef, dropForBlock } from './items/items.js';
+import { ITEM, ITEM_DEFS, itemDef, dropForBlock } from './items/items.js';
 import { InventoryUI } from './ui/inventory-ui.js';
 import { WeaponController, GUN_LAYER } from './combat/weapon.js';
 import { registerDamageable, unregisterDamageable } from './combat/damageable.js';
@@ -42,8 +42,21 @@ const inventoryUI = new InventoryUI(
   renderer.domElement
 );
 
-// Abgebaute Blöcke landen im Inventar; gesetzt wird das gewählte Hotbar-Item
+// --- Statistiken für die Sterbeanzeige ---
+const stats = { mined: 0, placed: 0, start: performance.now() };
+
+function resetStats() {
+  stats.mined = 0;
+  stats.placed = 0;
+  stats.start = performance.now();
+  spawner.kills = 0;
+}
+
+// Abgebaute Blöcke landen im Inventar; gesetzt wird das gewählte Hotbar-Item.
+// Im Kreativmodus: kein Drop, kein Verbrauch.
 interaction.onBreak = (blockId) => {
+  stats.mined++;
+  if (player.creative) return;
   const drop = dropForBlock(blockId);
   if (drop !== null) inventory.add(drop, 1);
 };
@@ -52,7 +65,41 @@ interaction.getPlaceBlock = () => {
   if (!s) return null;
   return itemDef(s.id).blockId ?? null;
 };
-interaction.onPlace = () => inventory.takeFromSlot(inventory.selected, 1) === 1;
+interaction.onPlace = () => {
+  if (player.creative) {
+    stats.placed++;
+    return true;
+  }
+  const ok = inventory.takeFromSlot(inventory.selected, 1) === 1;
+  if (ok) stats.placed++;
+  return ok;
+};
+
+// --- Kreativmodus (Taste C): alle Blöcke, kein Verbrauch, Fliegen ---
+const modeBadge = document.getElementById('mode-badge');
+let survivalSlots = null; // Überlebens-Inventar bleibt beim Wechsel erhalten
+
+function setCreative(on) {
+  if (on === player.creative) return;
+  player.creative = on;
+  if (on) {
+    survivalSlots = inventory.slots.map((s) => (s ? { ...s } : null));
+    inventory.slots.fill(null);
+    const blockItems = Object.keys(ITEM_DEFS)
+      .map(Number)
+      .filter((id) => ITEM_DEFS[id].blockId !== undefined);
+    blockItems.forEach((id, i) => {
+      inventory.slots[i] = { id, count: 64 };
+    });
+    inventory.slots[blockItems.length] = { id: ITEM.PISTOL, count: 1 };
+    inventory.slots[blockItems.length + 1] = { id: ITEM.BULLET, count: 64 };
+  } else {
+    inventory.slots = survivalSlots ?? new Array(inventory.slots.length).fill(null);
+    survivalSlots = null;
+  }
+  modeBadge.classList.toggle('hidden', !on);
+  inventory.onChange();
+}
 
 // --- Waffe (Pistole aus dem Crafting) ---
 scene.add(camera); // Kamera muss in der Szene sein, damit das Waffenmodell rendert
@@ -72,7 +119,6 @@ const healthFill = document.getElementById('health-fill');
 const healthText = document.getElementById('health-text');
 const damageFlash = document.getElementById('damage-flash');
 const gameoverScreen = document.getElementById('gameover-screen');
-const gameoverStats = document.getElementById('gameover-stats');
 
 function updateHealthUI() {
   healthFill.style.width = (player.hp / PLAYER_MAX_HP) * 100 + '%';
@@ -89,7 +135,12 @@ player.onDamage = (amount) => {
 };
 
 player.onDeath = () => {
-  gameoverStats.textContent = `Besiegte Gegner: ${spawner.kills}`;
+  const secs = Math.floor((performance.now() - stats.start) / 1000);
+  document.getElementById('stat-time').textContent =
+    `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+  document.getElementById('stat-kills').textContent = spawner.kills;
+  document.getElementById('stat-mined').textContent = stats.mined;
+  document.getElementById('stat-placed').textContent = stats.placed;
   gameoverScreen.classList.remove('hidden');
   controls.overlaySuppressed = true;
   controls.deactivate();
@@ -99,6 +150,7 @@ player.onDeath = () => {
 document.getElementById('respawn-button').addEventListener('click', () => {
   spawner.despawnAll(); // fairer Neustart: keine Gegner am Spawn
   player.respawn();
+  resetStats();
   gameoverScreen.classList.add('hidden');
   controls.overlaySuppressed = false;
   controls.activate();
@@ -148,6 +200,7 @@ function loop(now) {
 
   if (controls.isActive()) {
     if (controls.wasPressed('KeyE')) inventoryUI.open();
+    if (controls.wasPressed('KeyC')) setCreative(!player.creative);
     for (let i = 1; i <= HOTBAR_SIZE; i++) {
       if (controls.wasPressed('Digit' + i)) inventory.select(i - 1);
     }
@@ -157,7 +210,7 @@ function loop(now) {
 
   // Mit Waffe in der Hand ist die Block-Interaktion aus (Linksklick schießt)
   interaction.enabled = !weapon.isEquipped();
-  interaction.update();
+  interaction.update(dt);
   weapon.update(dt);
   // Gegner pausieren, wenn das Spiel nicht aktiv ist (Menü/Inventar offen)
   if (controls.isActive()) spawner.update(dt);

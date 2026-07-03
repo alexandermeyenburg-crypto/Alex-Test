@@ -9,6 +9,8 @@ const MOVE_SPEED = 5.5;
 const GRAVITY = -24;
 const JUMP_VELOCITY = 8.5;
 const VOID_RESET_Y = -16;
+const FLY_SPEED = 9; // Kreativmodus
+const FLY_VERTICAL_SPEED = 7;
 
 export const PLAYER_MAX_HP = 100;
 
@@ -22,12 +24,13 @@ export class Player {
     this.spawnPoint = this.position.clone();
     this.hp = PLAYER_MAX_HP;
     this.isDead = false;
+    this.creative = false; // Kreativmodus: fliegen, unverwundbar, kein Verbrauch
     this.onDamage = () => {}; // UI-Feedback (roter Blitz, Lebensbalken)
     this.onDeath = () => {}; // Game-Over-Screen
   }
 
   takeDamage(amount) {
-    if (this.isDead) return;
+    if (this.isDead || this.creative) return;
     this.hp = Math.max(0, this.hp - amount);
     this.onDamage(amount);
     if (this.hp === 0) {
@@ -65,15 +68,25 @@ export class Player {
     if (c.isDown('KeyA')) move.sub(right);
     if (move.lengthSq() > 0) move.normalize();
 
-    this.velocity.x = move.x * MOVE_SPEED;
-    this.velocity.z = move.z * MOVE_SPEED;
+    if (this.creative) {
+      // Fliegen: keine Gravitation, Leertaste hoch, Shift runter
+      this.velocity.x = move.x * FLY_SPEED;
+      this.velocity.z = move.z * FLY_SPEED;
+      let vy = 0;
+      if (c.isDown('Space')) vy += FLY_VERTICAL_SPEED;
+      if (c.isDown('ShiftLeft')) vy -= FLY_VERTICAL_SPEED;
+      this.velocity.y = vy;
+    } else {
+      this.velocity.x = move.x * MOVE_SPEED;
+      this.velocity.z = move.z * MOVE_SPEED;
 
-    if (c.wasPressed('Space') && this.onGround) {
-      this.velocity.y = JUMP_VELOCITY;
-      this.onGround = false;
+      if (c.wasPressed('Space') && this.onGround) {
+        this.velocity.y = JUMP_VELOCITY;
+        this.onGround = false;
+      }
+
+      this.velocity.y += GRAVITY * dt;
     }
-
-    this.velocity.y += GRAVITY * dt;
 
     this.onGround = moveWithCollisions(
       this.world,

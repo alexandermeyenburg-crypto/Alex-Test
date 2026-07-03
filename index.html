@@ -19,6 +19,7 @@
         <div id="health-bar"><div id="health-fill"></div></div>
         <div id="health-text"></div>
       </div>
+      <div id="mode-badge" class="hidden">🎨 Kreativmodus — C wechselt, Leertaste/Shift fliegen</div>
       <div id="hotbar-wrap">
         <div id="hotbar-label"></div>
         <div id="hotbar"></div>
@@ -46,15 +47,33 @@
         <h1>VoxelCraft</h1>
         <p>Klicken zum Spielen</p>
         <p class="hint">WASD – Bewegen · Maus – Umsehen · Leertaste – Springen · ESC – Maus freigeben</p>
-        <p class="hint">Linksklick – Abbauen/Schießen · Rechtsklick – Bauen · E – Inventar · R – Nachladen</p>
+        <p class="hint">Linksklick – Abbauen/Schlagen/Schießen · Rechtsklick – Bauen · E – Inventar · R – Nachladen · C – Kreativmodus</p>
       </div>
     </div>
 
     <div id="gameover-screen" class="hidden">
       <div id="gameover-panel">
+        <div class="gameover-skull">☠</div>
         <h1>Du bist gestorben</h1>
-        <p id="gameover-stats"></p>
-        <button id="respawn-button">Respawn</button>
+        <div id="gameover-stats">
+          <div class="stat">
+            <span class="stat-value" id="stat-time">–</span>
+            <span class="stat-label">Überlebt</span>
+          </div>
+          <div class="stat">
+            <span class="stat-value" id="stat-kills">–</span>
+            <span class="stat-label">Gegner besiegt</span>
+          </div>
+          <div class="stat">
+            <span class="stat-value" id="stat-mined">–</span>
+            <span class="stat-label">Blöcke abgebaut</span>
+          </div>
+          <div class="stat">
+            <span class="stat-value" id="stat-placed">–</span>
+            <span class="stat-label">Blöcke gebaut</span>
+          </div>
+        </div>
+        <button id="respawn-button">↻ Respawn</button>
       </div>
     </div>
 

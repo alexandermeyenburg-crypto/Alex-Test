@@ -17,11 +17,13 @@ npm run build   # Produktions-Build nach dist/
 | Klick | Maus fangen (Pointer Lock) |
 | WASD | Bewegen |
 | Maus | Umsehen |
-| Leertaste | Springen |
-| Linksklick | Block abbauen |
-| Rechtsklick | Block setzen (gewähltes Hotbar-Item) |
+| Leertaste | Springen (Kreativmodus: steigen) |
+| Shift | Kreativmodus: sinken |
+| Linksklick | Block abbauen / Gegner schlagen (halten = wiederholen) |
+| Rechtsklick | Block setzen — Geist-Vorschau zeigt die Zielzelle (halten = wiederholen) |
 | 1–9 / Mausrad | Hotbar-Slot wählen |
 | E | Inventar & Crafting öffnen/schließen |
+| C | Kreativmodus an/aus |
 | Linksklick (Pistole gewählt) | Schießen |
 | R | Nachladen |
 | ESC | Maus freigeben / Pause |
@@ -58,6 +60,23 @@ src/
   world/mesher.js    Greedy Meshing (nur sichtbare Außenflächen)
   world/world.js     Chunk-Verwaltung, Laden/Entladen, Block-API
 ```
+
+## Update: Komfort & Kreativmodus ✅
+
+Nach dem Phasenplan ergänzt (alles automatisiert verifiziert):
+
+- **Setz-Vorschau:** Halbtransparenter Geist-Block zeigt exakt, wo der Block
+  landet — grün = gültig, rot = ungültig (Zelle belegt / im Spieler / im Gegner)
+- **Halten = Wiederholen:** Links-/Rechtsklick gedrückt halten baut ab bzw.
+  setzt im Takt weiter; Blöcke können nicht mehr in Gegner gesetzt werden
+- **Nahkampf:** Linksklick schlägt Gegner (15 Schaden, Rückstoß), wenn einer
+  näher ist als der Zielblock — Gegner sind jetzt auch ohne Pistole besiegbar
+- **Kreativmodus (Taste C):** Hotbar mit allen 5 Blocktypen + Pistole/Munition,
+  Setzen ohne Verbrauch, Abbauen ohne Drops, Fliegen (Leertaste/Shift),
+  unverwundbar, Gegner ignorieren dich; das Überlebens-Inventar wird beim
+  Zurückschalten exakt wiederhergestellt
+- **Neue Sterbeanzeige:** Überlebenszeit, besiegte Gegner, abgebaute und
+  gebaute Blöcke, animierter Auftritt, Respawn setzt die Statistik zurück
 
 ## Status: Alle 6 Phasen fertig — Integrations-Check bestanden ✅
 

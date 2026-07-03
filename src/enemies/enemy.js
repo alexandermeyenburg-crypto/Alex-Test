@@ -32,6 +32,7 @@ export class Enemy {
     this.state = 'IDLE';
     this.attackTimer = 0;
     this.flashTimer = 0;
+    this.knockbackTimer = 0; // während des Rückstoßes keine eigene Steuerung
     this.onGround = false;
     this.dead = false;
     this.onDeath = () => {};
@@ -93,6 +94,15 @@ export class Enemy {
     if (this.hp <= 0) this.die();
   }
 
+  // Rückstoß (z. B. Nahkampf-Schlag): kurzer Impuls weg vom Angreifer
+  applyKnockback(dx, dz) {
+    const len = Math.hypot(dx, dz) || 1;
+    this.velocity.x = (dx / len) * 6;
+    this.velocity.z = (dz / len) * 6;
+    this.velocity.y = Math.max(this.velocity.y, 3.5);
+    this.knockbackTimer = 0.25;
+  }
+
   die() {
     if (this.dead) return;
     this.dead = true;
@@ -109,14 +119,18 @@ export class Enemy {
     const dx = player.position.x - this.position.x;
     const dz = player.position.z - this.position.z;
     const dist = Math.hypot(dx, dz);
+    // Tote oder Kreativmodus-Spieler werden ignoriert
+    const ignorePlayer = player.isDead || player.creative;
 
-    // --- Zustandsmaschine ---
-    if (this.state === 'IDLE') {
-      if (dist < DETECT_RANGE && !player.isDead) this.state = 'CHASE';
+    // --- Zustandsmaschine (pausiert während des Rückstoßes) ---
+    if (this.knockbackTimer > 0) {
+      this.knockbackTimer -= dt;
+    } else if (this.state === 'IDLE') {
+      if (dist < DETECT_RANGE && !ignorePlayer) this.state = 'CHASE';
       this.velocity.x = 0;
       this.velocity.z = 0;
     } else if (this.state === 'CHASE') {
-      if (dist > LOSE_RANGE || player.isDead) {
+      if (dist > LOSE_RANGE || ignorePlayer) {
         this.state = 'IDLE';
       } else if (dist < ATTACK_RANGE) {
         this.state = 'ATTACK';
@@ -129,7 +143,7 @@ export class Enemy {
     } else if (this.state === 'ATTACK') {
       this.velocity.x = 0;
       this.velocity.z = 0;
-      if (player.isDead) {
+      if (ignorePlayer) {
         this.state = 'IDLE';
       } else if (dist > ATTACK_RANGE + 0.4) {
         this.state = 'CHASE';
@@ -160,7 +174,12 @@ export class Enemy {
     this.onGround = res.onGround;
 
     // Auto-Sprung: horizontal blockiert und am Boden → über die Stufe
-    if (this.state === 'CHASE' && (res.blockedX || res.blockedZ) && res.onGround) {
+    if (
+      this.state === 'CHASE' &&
+      this.knockbackTimer <= 0 &&
+      (res.blockedX || res.blockedZ) &&
+      res.onGround
+    ) {
       this.velocity.y = JUMP_VELOCITY;
     }
 
