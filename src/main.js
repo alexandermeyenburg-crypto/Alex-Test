@@ -3,6 +3,7 @@ import { Controls } from './player/controls.js';
 import { Player } from './player/player.js';
 import { DebugOverlay } from './ui/debug.js';
 import { World, RENDER_DISTANCE, CHUNK_X } from './world/world.js';
+import { BlockInteraction } from './player/interaction.js';
 
 const container = document.getElementById('app');
 const lockOverlay = document.getElementById('lock-overlay');
@@ -20,7 +21,11 @@ const seed = Number.parseInt(params.get('seed') ?? '1337', 10) || 1337;
 const world = new World(scene, seed);
 const controls = new Controls(renderer.domElement, lockOverlay);
 const player = new Player(controls, world);
+const interaction = new BlockInteraction(world, camera, player, controls, scene);
 const debug = new DebugOverlay(debugElement);
+
+// Test-Hooks (für automatisierte Verifikation; im Spiel ohne Wirkung)
+window.__game = { world, player, camera, controls, interaction };
 
 // Nebel passend zur Render-Distanz, damit die Weltkante nicht sichtbar ist
 const viewRange = RENDER_DISTANCE * CHUNK_X;
@@ -48,6 +53,7 @@ function loop(now) {
     player.update(dt);
   }
   player.applyToCamera(camera);
+  interaction.update();
   world.update(player.position);
 
   debug.update(dt, player);

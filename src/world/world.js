@@ -23,6 +23,7 @@ export class World {
     this.chunks = new Map(); // key -> Chunk (Daten bleiben erhalten, auch entladen)
     this.meshQueue = []; // Chunks, die noch Geometrie brauchen
     this.lastPlayerChunk = null;
+    this.meshBuilds = 0; // Zähler für Tests/Debug: wie oft wurde gemesht?
 
     // Gebundener Block-Lookup für den Mesher
     this.getBlock = this.getBlock.bind(this);
@@ -121,6 +122,7 @@ export class World {
   }
 
   buildMesh(chunk) {
+    this.meshBuilds++;
     // Nachbar-Daten müssen existieren, damit Ränder korrekt gecullt werden
     this.ensureData(chunk.cx - 1, chunk.cz);
     this.ensureData(chunk.cx + 1, chunk.cz);

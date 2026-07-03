@@ -18,6 +18,8 @@ npm run build   # Produktions-Build nach dist/
 | WASD | Bewegen |
 | Maus | Umsehen |
 | Leertaste | Springen |
+| Linksklick | Block abbauen |
+| Rechtsklick | Block setzen |
 | ESC | Maus freigeben |
 
 ## Projektstruktur
@@ -29,6 +31,8 @@ src/
   player/controls.js Pointer Lock, Maus-Look, Tastenzustand
   player/player.js   Bewegung, Sprung, Spawn/Respawn
   player/physics.js  AABB-Kollision gegen die Voxel-Welt
+  player/raycast.js  Voxel-Raycast (Amanatides-Woo DDA)
+  player/interaction.js Bauen/Abbauen, Block-Highlight
   ui/debug.js        FPS-/Positions-/Chunk-Overlay
   world/blocks.js    Block-Registry (IDs, Farben, solide?)
   world/noise.js     Seeded Simplex-Noise + fBm
@@ -38,7 +42,31 @@ src/
   world/world.js     Chunk-Verwaltung, Laden/Entladen, Block-API
 ```
 
-## Status: Phase 2 — Voxel-Welt & Chunk-System ✅
+## Status: Phase 3 — Bauen & Abbauen ✅
+
+**Was funktioniert:**
+- Voxel-Raycast von der Kameramitte (DDA, Reichweite 5 Blöcke) — trifft exakt
+  den anvisierten Block inkl. Flächennormale, kein Off-by-one
+- Linksklick baut ab, Rechtsklick setzt an der getroffenen Fläche
+- Block-Highlight (Kantenrahmen) auf dem anvisierten Block
+- Nach einer Änderung wird **nur der betroffene Chunk** neu gemesht
+  (2–3 Chunks nur, wenn der Block an einer Chunk-Grenze/Ecke liegt)
+- Setzen in den eigenen Körper wird verweigert; Kollision greift sofort
+  (Pillar-Jump funktioniert, in gegrabene Löcher fällt man hinein)
+
+**Verifiziert (automatisiert):**
+- Raycast-Präzision (senkrecht, schräg, Reichweitenbegrenzung)
+- Remesh-Zählung exakt: 1 im Chunk-Inneren, 2 an Kante, 3 an Ecke
+- Mesh-Invarianten nach 40+ Edits (Krater über Chunk-Ecke, Turm, Wand über
+  Chunk-Grenze): 0 verwaiste Flächen, 0 Löcher, 0 Duplikate (77 500 Zellen)
+- Browser-Test: Abbau/Setzen per Klick, Highlight-Position, Pillar-Jump,
+  kein Festklemmen, keine Konsolenfehler
+
+**Bekannte Grenzen (Phase 3):**
+- Gesetzter Block ist fest „Erde" — die Blockwahl kommt mit dem Inventar (Phase 4)
+- Kein Abbau-Fortschritt/Timer: Blöcke brechen sofort
+
+## Phase 2 — Voxel-Welt & Chunk-System ✅
 
 **Was funktioniert:**
 - Deterministische Welt per Seed (`?seed=123` in der URL, Standard 1337)
