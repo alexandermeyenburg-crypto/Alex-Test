@@ -53,6 +53,96 @@ body {
   text-shadow: 0 0 3px rgba(0, 0, 0, 0.8);
 }
 
+#damage-flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 40%, rgba(200, 0, 0, 0.55) 100%);
+  opacity: 0;
+  transition: opacity 0.4s ease-out;
+  pointer-events: none;
+}
+
+#damage-flash.active {
+  opacity: 1;
+  transition: opacity 0.05s;
+}
+
+#health-wrap {
+  position: absolute;
+  left: 24px;
+  bottom: 24px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+#health-bar {
+  width: 180px;
+  height: 16px;
+  background: rgba(0, 0, 0, 0.55);
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+#health-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(#e05252, #b32424);
+  transition: width 0.15s ease-out;
+}
+
+#health-text {
+  color: #fff;
+  font-family: monospace;
+  font-size: 15px;
+  font-weight: bold;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+
+#gameover-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(60, 0, 0, 0.75);
+}
+
+#gameover-screen.hidden {
+  display: none;
+}
+
+#gameover-panel {
+  text-align: center;
+  color: #fff;
+}
+
+#gameover-panel h1 {
+  font-size: 40px;
+  margin-bottom: 10px;
+}
+
+#gameover-stats {
+  color: #ddd;
+  margin-bottom: 18px;
+}
+
+#respawn-button {
+  font-size: 18px;
+  padding: 10px 28px;
+  border: 2px solid #fff;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+  cursor: pointer;
+}
+
+#respawn-button:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
 #ammo-display {
   position: absolute;
   right: 24px;

@@ -43,6 +43,8 @@ src/
   ui/inventory-ui.js Hotbar, Inventar-Panel, Crafting-UI
   combat/damageable.js Trefferziel-Registry + Ray-AABB (für Gegner)
   combat/weapon.js   Pistole: Hitscan, Magazin, Nachladen, Effekte
+  enemies/enemy.js   Gegner: Modell, HP, Zustandsmaschine, Bewegung
+  enemies/spawner.js Spawning, Despawn, Kill-Zähler
   ui/debug.js        FPS-/Positions-/Chunk-Overlay
   world/blocks.js    Block-Registry (IDs, Farben, solide?)
   world/noise.js     Seeded Simplex-Noise + fBm
@@ -52,7 +54,36 @@ src/
   world/world.js     Chunk-Verwaltung, Laden/Entladen, Block-API
 ```
 
-## Status: Phase 5 — Waffen & Schuss-Kampf ✅
+## Status: Phase 6 — Gegner & KI ✅
+
+**Was funktioniert:**
+- Blockige Monster mit 100 HP und Zustandsmaschine **Idle → Verfolgen →
+  Angreifen** (Sichtweite 22 m, Angriff ab 1,8 m, 10 Schaden pro Schlag)
+- Bewegung mit derselben AABB-Voxel-Kollision wie der Spieler; 1-Block-Stufen
+  werden per Auto-Sprung überwunden, durch Wände/Boden geht nichts
+- Spawner: bis zu 8 Gegner, spawnen 20–38 m entfernt auf der Oberfläche,
+  Despawn jenseits 80 m; Treffer wecken auch Gegner außer Sichtweite
+- Kampf geschlossen: Pistolen-Treffer (Phase 5) reduzieren Gegner-HP
+  (3 Treffer = Kill), Treffer-Blitz als Feedback, Kill-Zähler
+- Spieler-HP mit Lebensbalken, roter Schadens-Vignette, **Game-Over-Screen**
+  mit Respawn (voller Reset, Gegner werden entfernt)
+- Gegner pausieren, wenn das Spiel nicht aktiv ist (Menü/Inventar offen)
+
+**Verifiziert (automatisiert):**
+- Spawn exakt auf der Oberfläche; Verfolgung nähert sich 9 m → <3 m; über
+  alle Samples nie in soliden Blöcken, kein Durchfallen
+- ATTACK-Zustand erreicht, Spieler-HP sinkt, Lebensbalken folgt
+- 3-Block-Wand stoppt Gegner zuverlässig (kein Durchlaufen)
+- Tod → Game-Over-Screen, Respawn setzt HP/Position zurück
+- 8 Gegner gleichzeitig: stabil, keine Konsolenfehler, FPS unverändert
+
+**Bekannte Grenzen (Phase 6):**
+- Kein echtes Pathfinding: Gegner laufen die Luftlinie und können an
+  Steilwänden (≥2 Blöcke) hängenbleiben — wie Zombies im Vorbild
+- Kein Tag/Nacht-Zyklus: Gegner spawnen kontinuierlich
+- Gegner kollidieren nicht untereinander (können sich überlappen)
+
+## Phase 5 — Waffen & Schuss-Kampf ✅
 
 **Was funktioniert:**
 - Pistole aus der Hotbar ausrüsten: sichtbares Waffenmodell (eigener

@@ -10,6 +10,8 @@ const GRAVITY = -24;
 const JUMP_VELOCITY = 8.5;
 const VOID_RESET_Y = -16;
 
+export const PLAYER_MAX_HP = 100;
+
 export class Player {
   constructor(controls, world) {
     this.controls = controls;
@@ -18,6 +20,20 @@ export class Player {
     this.velocity = new THREE.Vector3();
     this.onGround = false;
     this.spawnPoint = this.position.clone();
+    this.hp = PLAYER_MAX_HP;
+    this.isDead = false;
+    this.onDamage = () => {}; // UI-Feedback (roter Blitz, Lebensbalken)
+    this.onDeath = () => {}; // Game-Over-Screen
+  }
+
+  takeDamage(amount) {
+    if (this.isDead) return;
+    this.hp = Math.max(0, this.hp - amount);
+    this.onDamage(amount);
+    if (this.hp === 0) {
+      this.isDead = true;
+      this.onDeath();
+    }
   }
 
   spawnAt(x, z) {
@@ -30,6 +46,9 @@ export class Player {
   respawn() {
     this.position.copy(this.spawnPoint);
     this.velocity.set(0, 0, 0);
+    this.hp = PLAYER_MAX_HP;
+    this.isDead = false;
+    this.onDamage(0); // UI aktualisieren
   }
 
   update(dt) {
@@ -61,7 +80,7 @@ export class Player {
       this.position,
       this.velocity,
       dt
-    );
+    ).onGround;
 
     // Sicherheitsnetz: aus der Welt gefallen → zurück zum Spawn
     if (this.position.y < VOID_RESET_Y) this.respawn();

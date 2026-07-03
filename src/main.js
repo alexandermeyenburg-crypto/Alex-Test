@@ -1,6 +1,6 @@
 import { createRenderer, createScene, createCamera, handleResize } from './core/scene.js';
 import { Controls } from './player/controls.js';
-import { Player } from './player/player.js';
+import { Player, PLAYER_MAX_HP } from './player/player.js';
 import { DebugOverlay } from './ui/debug.js';
 import { World, RENDER_DISTANCE, CHUNK_X } from './world/world.js';
 import { BlockInteraction } from './player/interaction.js';
@@ -10,6 +10,7 @@ import { itemDef, dropForBlock } from './items/items.js';
 import { InventoryUI } from './ui/inventory-ui.js';
 import { WeaponController, GUN_LAYER } from './combat/weapon.js';
 import { registerDamageable, unregisterDamageable } from './combat/damageable.js';
+import { EnemySpawner } from './enemies/spawner.js';
 
 const container = document.getElementById('app');
 const lockOverlay = document.getElementById('lock-overlay');
@@ -64,6 +65,47 @@ const weapon = new WeaponController(
   document.getElementById('ammo-display')
 );
 
+// --- Gegner, Lebensanzeige, Game-Over ---
+const spawner = new EnemySpawner(world, scene, player);
+
+const healthFill = document.getElementById('health-fill');
+const healthText = document.getElementById('health-text');
+const damageFlash = document.getElementById('damage-flash');
+const gameoverScreen = document.getElementById('gameover-screen');
+const gameoverStats = document.getElementById('gameover-stats');
+
+function updateHealthUI() {
+  healthFill.style.width = (player.hp / PLAYER_MAX_HP) * 100 + '%';
+  healthText.textContent = `${player.hp} HP`;
+}
+updateHealthUI();
+
+player.onDamage = (amount) => {
+  updateHealthUI();
+  if (amount > 0) {
+    damageFlash.classList.add('active');
+    setTimeout(() => damageFlash.classList.remove('active'), 120);
+  }
+};
+
+player.onDeath = () => {
+  gameoverStats.textContent = `Besiegte Gegner: ${spawner.kills}`;
+  gameoverScreen.classList.remove('hidden');
+  controls.overlaySuppressed = true;
+  document.exitPointerLock();
+  controls.refreshOverlay();
+};
+
+document.getElementById('respawn-button').addEventListener('click', () => {
+  spawner.despawnAll(); // fairer Neustart: keine Gegner am Spawn
+  player.respawn();
+  gameoverScreen.classList.add('hidden');
+  controls.overlaySuppressed = false;
+  const p = renderer.domElement.requestPointerLock?.();
+  if (p && p.catch) p.catch(() => controls.refreshOverlay());
+  controls.refreshOverlay();
+});
+
 // Mausrad wechselt den Hotbar-Slot
 document.addEventListener('wheel', (e) => {
   if (!controls.isLocked) return;
@@ -76,7 +118,7 @@ document.addEventListener('wheel', (e) => {
 // Test-Hooks (für automatisierte Verifikation; im Spiel ohne Wirkung)
 window.__game = {
   world, player, camera, controls, interaction,
-  inventory, craftGrid, inventoryUI, weapon,
+  inventory, craftGrid, inventoryUI, weapon, spawner,
   combat: { registerDamageable, unregisterDamageable },
 };
 
@@ -91,7 +133,10 @@ player.spawnAt(0.5, 0.5);
 
 debug.extra = () => {
   const s = world.stats();
-  return `\nSeed: ${seed}\nChunks: ${s.meshed} gemesht / ${s.total} geladen / ${s.queued} in Queue`;
+  return (
+    `\nSeed: ${seed}\nChunks: ${s.meshed} gemesht / ${s.total} geladen / ${s.queued} in Queue` +
+    `\nGegner: ${spawner.enemies.size} aktiv / ${spawner.kills} besiegt`
+  );
 };
 
 const MAX_DT = 0.05; // verhindert Physik-Sprünge nach Tab-Wechsel
@@ -115,6 +160,8 @@ function loop(now) {
   interaction.enabled = !weapon.isEquipped();
   interaction.update();
   weapon.update(dt);
+  // Gegner pausieren, wenn das Spiel nicht aktiv ist (Menü/Inventar offen)
+  if (controls.isLocked) spawner.update(dt);
   world.update(player.position);
 
   debug.update(dt, player);
