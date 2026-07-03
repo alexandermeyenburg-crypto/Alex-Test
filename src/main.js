@@ -8,12 +8,15 @@ import { Inventory, HOTBAR_SIZE } from './items/inventory.js';
 import { CraftingGrid } from './items/crafting.js';
 import { itemDef, dropForBlock } from './items/items.js';
 import { InventoryUI } from './ui/inventory-ui.js';
+import { WeaponController, GUN_LAYER } from './combat/weapon.js';
+import { registerDamageable, unregisterDamageable } from './combat/damageable.js';
 
 const container = document.getElementById('app');
 const lockOverlay = document.getElementById('lock-overlay');
 const debugElement = document.getElementById('debug-overlay');
 
 const renderer = createRenderer(container);
+renderer.autoClear = false; // manuelles Clearing für den Waffen-Render-Pass
 const scene = createScene();
 const camera = createCamera();
 handleResize(renderer, camera);
@@ -50,6 +53,17 @@ interaction.getPlaceBlock = () => {
 };
 interaction.onPlace = () => inventory.takeFromSlot(inventory.selected, 1) === 1;
 
+// --- Waffe (Pistole aus dem Crafting) ---
+scene.add(camera); // Kamera muss in der Szene sein, damit das Waffenmodell rendert
+const weapon = new WeaponController(
+  camera,
+  scene,
+  world,
+  inventory,
+  controls,
+  document.getElementById('ammo-display')
+);
+
 // Mausrad wechselt den Hotbar-Slot
 document.addEventListener('wheel', (e) => {
   if (!controls.isLocked) return;
@@ -62,7 +76,8 @@ document.addEventListener('wheel', (e) => {
 // Test-Hooks (für automatisierte Verifikation; im Spiel ohne Wirkung)
 window.__game = {
   world, player, camera, controls, interaction,
-  inventory, craftGrid, inventoryUI,
+  inventory, craftGrid, inventoryUI, weapon,
+  combat: { registerDamageable, unregisterDamageable },
 };
 
 // Nebel passend zur Render-Distanz, damit die Weltkante nicht sichtbar ist
@@ -95,13 +110,26 @@ function loop(now) {
     player.update(dt);
   }
   player.applyToCamera(camera);
+
+  // Mit Waffe in der Hand ist die Block-Interaktion aus (Linksklick schießt)
+  interaction.enabled = !weapon.isEquipped();
   interaction.update();
+  weapon.update(dt);
   world.update(player.position);
 
   debug.update(dt, player);
   controls.endFrame();
 
+  // Zwei Render-Pässe: Welt, dann Waffe mit frischem Tiefenpuffer
+  // (Waffenmodell clippt dadurch nie in Wände)
+  renderer.clear();
+  camera.layers.set(0);
   renderer.render(scene, camera);
+  renderer.clearDepth();
+  camera.layers.set(GUN_LAYER);
+  renderer.render(scene, camera);
+  camera.layers.set(0);
+
   requestAnimationFrame(loop);
 }
 

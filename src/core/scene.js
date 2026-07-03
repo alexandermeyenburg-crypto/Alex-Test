@@ -32,6 +32,9 @@ export function createScene() {
   fill.position.set(-0.5, 0.4, -0.4).normalize();
   scene.add(fill);
 
+  // Lichter auch auf Layer 1 (Waffen-Render-Pass) aktiv
+  for (const light of [ambient, sun, fill]) light.layers.enable(1);
+
   return scene;
 }
 

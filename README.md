@@ -22,6 +22,8 @@ npm run build   # Produktions-Build nach dist/
 | Rechtsklick | Block setzen (gewähltes Hotbar-Item) |
 | 1–9 / Mausrad | Hotbar-Slot wählen |
 | E | Inventar & Crafting öffnen/schließen |
+| Linksklick (Pistole gewählt) | Schießen |
+| R | Nachladen |
 | ESC | Maus freigeben |
 
 ## Projektstruktur
@@ -39,6 +41,8 @@ src/
   items/inventory.js Inventar: 36 Slots, Stapeln, Verbrauch
   items/crafting.js  Rezepte + 2×2-Crafting-Grid (shapeless)
   ui/inventory-ui.js Hotbar, Inventar-Panel, Crafting-UI
+  combat/damageable.js Trefferziel-Registry + Ray-AABB (für Gegner)
+  combat/weapon.js   Pistole: Hitscan, Magazin, Nachladen, Effekte
   ui/debug.js        FPS-/Positions-/Chunk-Overlay
   world/blocks.js    Block-Registry (IDs, Farben, solide?)
   world/noise.js     Seeded Simplex-Noise + fBm
@@ -48,7 +52,32 @@ src/
   world/world.js     Chunk-Verwaltung, Laden/Entladen, Block-API
 ```
 
-## Status: Phase 4 — Inventar & Crafting ✅
+## Status: Phase 5 — Waffen & Schuss-Kampf ✅
+
+**Was funktioniert:**
+- Pistole aus der Hotbar ausrüsten: sichtbares Waffenmodell (eigener
+  Render-Pass mit geleertem Tiefenpuffer → kein Clipping in Wände)
+- Hitscan-Schuss exakt entlang des Fadenkreuzes (Ray gegen Ziel-AABBs und
+  Voxel-Welt, das nähere gewinnt), 34 Schaden an `Damageable`-Ziele
+- Magazin (8 Schuss), Nachladen mit `R` (1,2 s), Patronen aus dem Inventar;
+  Klick mit leerem Magazin startet automatisch den Nachladeversuch
+- Feuerrate 0,35 s — Klick-Spam erzeugt keine Extra-Schüsse
+- Trefferfeedback: Mündungsfeuer, Tracer, Einschlag-Marker, Rückstoß-Animation
+- Munitionsanzeige (Magazin / Reserve); mit Waffe in der Hand ist die
+  Block-Interaktion deaktiviert (Linksklick = Schuss, kein Abbau)
+
+**Verifiziert (automatisiert):**
+- Präzision: Trefferpunkt liegt auf der Fadenkreuz-Sichtlinie, Schaden 34
+- Magazin/Reserve-Buchhaltung exakt (10 − 6 = 4 nach Reload), HUD korrekt
+- Genau 3 Treffer mit 3 Patronen, kein Schuss/Reload bei 0 Munition
+- 6 schnelle Klicks → 1 Schuss (Cooldown), Terrain bleibt bei Beschuss intakt
+
+**Bekannte Grenzen (Phase 5):**
+- Magazin-Zustand gehört dem Controller, nicht der einzelnen Pistole
+  (mehrere Pistolen teilen sich das Magazin — bewusste Vereinfachung)
+- Kein Sound (nur visuelles Feedback)
+
+## Phase 4 — Inventar & Crafting ✅
 
 **Was funktioniert:**
 - Inventar mit 36 Slots (9 Hotbar + 27 Haupt), Stapelgrößen (64, Pistole 1);
