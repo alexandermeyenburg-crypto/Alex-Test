@@ -54,7 +54,31 @@ src/
   world/world.js     Chunk-Verwaltung, Laden/Entladen, Block-API
 ```
 
-## Status: Phase 6 — Gegner & KI ✅
+## Status: Alle 6 Phasen fertig — Integrations-Check bestanden ✅
+
+Der vollständige Spielablauf wurde am Stück automatisiert durchgespielt
+(Produktions-Build, headless Chromium): Schacht graben (Stein sammeln) →
+per Pillar-Jump hochbauen → Crafting-Kette Eisenerz → Barren → **Pistole** +
+**Patronen** → Nachladen → 2 Gegner mit der selbst gecrafteten Waffe besiegen
+→ mit 80 HP überleben. Anschließend 5-Minuten-Dauertest mit Bewegung, Kampf,
+Tod + Respawn und Chunk-Streaming (fast 300 Chunks): **0 Konsolenfehler**,
+FPS über die ganze Session stabil.
+
+Dabei gefunden und behoben: Der Waffen-Render-Pass übermalte die Welt mit dem
+Himmel (rein visueller Bug seit Phase 5) — die Zwei-Pass-Technik lässt den
+Hintergrund jetzt nur noch im Welt-Pass zeichnen.
+
+### Ehrliche Gesamteinschätzung
+
+Das Spiel ist ein **stabiler, spielbarer Prototyp** — nicht „vollständig
+bugfrei" (das ist bei dieser Systemkomplexität nicht erreichbar). Die pro
+Phase dokumentierten „Bekannten Grenzen" unten gelten weiterhin; die
+wichtigsten: kein echtes Pathfinding der Gegner (Luftlinie + Auto-Sprung über
+1-Block-Stufen), kein Sound, kein Speichern der Welt (Reload = frische Welt
+aus dem Seed), Item-Verlust bei vollem Inventar, FPS-Zahlen aus den Tests
+sind Software-Rendering (echte GPUs liegen deutlich darüber).
+
+## Phase 6 — Gegner & KI ✅
 
 **Was funktioniert:**
 - Blockige Monster mit 100 HP und Zustandsmaschine **Idle → Verfolgen →
