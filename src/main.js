@@ -168,13 +168,17 @@ function loop(now) {
   controls.endFrame();
 
   // Zwei Render-Pässe: Welt, dann Waffe mit frischem Tiefenpuffer
-  // (Waffenmodell clippt dadurch nie in Wände)
+  // (Waffenmodell clippt dadurch nie in Wände). Im Waffen-Pass muss der
+  // Himmel (scene.background) AUS sein, sonst übermalt er die ganze Welt.
   renderer.clear();
   camera.layers.set(0);
   renderer.render(scene, camera);
   renderer.clearDepth();
+  const sky = scene.background;
+  scene.background = null;
   camera.layers.set(GUN_LAYER);
   renderer.render(scene, camera);
+  scene.background = sky;
   camera.layers.set(0);
 
   requestAnimationFrame(loop);
