@@ -34,7 +34,7 @@ export class WeaponController {
     this.buildEffects();
 
     document.addEventListener('mousedown', (e) => {
-      if (e.button === 0 && this.controls.isLocked && this.isEquipped()) {
+      if (e.button === 0 && this.controls.isActive() && this.isEquipped()) {
         this.shoot();
       }
     });

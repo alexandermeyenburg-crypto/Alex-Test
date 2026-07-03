@@ -95,7 +95,7 @@ export class InventoryUI {
     if (this.isOpen) return;
     this.isOpen = true;
     this.controls.overlaySuppressed = true;
-    document.exitPointerLock();
+    this.controls.deactivate();
     this.controls.refreshOverlay();
     this.el.screen.classList.remove('hidden');
     this.render();
@@ -111,8 +111,7 @@ export class InventoryUI {
     }
     this.el.screen.classList.add('hidden');
     this.controls.overlaySuppressed = false;
-    const p = this.canvas.requestPointerLock?.();
-    if (p && p.catch) p.catch(() => this.controls.refreshOverlay());
+    this.controls.activate();
     this.controls.refreshOverlay();
   }
 

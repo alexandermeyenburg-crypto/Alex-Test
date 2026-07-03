@@ -24,7 +24,12 @@ npm run build   # Produktions-Build nach dist/
 | E | Inventar & Crafting öffnen/schließen |
 | Linksklick (Pistole gewählt) | Schießen |
 | R | Nachladen |
-| ESC | Maus freigeben |
+| ESC | Maus freigeben / Pause |
+
+Wenn die Umgebung Pointer Lock blockiert (z. B. manche eingebetteten iframes),
+schaltet das Spiel automatisch in einen **Fallback-Modus**: Maus-Look über
+Mausbewegung ohne Fangen des Cursors, ESC pausiert. Am Bildschirmrand stoppt
+die Drehung systembedingt — mit Pointer Lock (lokal) spielt es sich besser.
 
 ## Projektstruktur
 

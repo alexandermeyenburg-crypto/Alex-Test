@@ -92,7 +92,7 @@ player.onDeath = () => {
   gameoverStats.textContent = `Besiegte Gegner: ${spawner.kills}`;
   gameoverScreen.classList.remove('hidden');
   controls.overlaySuppressed = true;
-  document.exitPointerLock();
+  controls.deactivate();
   controls.refreshOverlay();
 };
 
@@ -101,14 +101,13 @@ document.getElementById('respawn-button').addEventListener('click', () => {
   player.respawn();
   gameoverScreen.classList.add('hidden');
   controls.overlaySuppressed = false;
-  const p = renderer.domElement.requestPointerLock?.();
-  if (p && p.catch) p.catch(() => controls.refreshOverlay());
+  controls.activate();
   controls.refreshOverlay();
 });
 
 // Mausrad wechselt den Hotbar-Slot
 document.addEventListener('wheel', (e) => {
-  if (!controls.isLocked) return;
+  if (!controls.isActive()) return;
   const dir = e.deltaY > 0 ? 1 : -1;
   inventory.select(
     (inventory.selected + dir + HOTBAR_SIZE) % HOTBAR_SIZE
@@ -147,7 +146,7 @@ function loop(now) {
   const dt = Math.min((now - lastTime) / 1000, MAX_DT);
   lastTime = now;
 
-  if (controls.isLocked) {
+  if (controls.isActive()) {
     if (controls.wasPressed('KeyE')) inventoryUI.open();
     for (let i = 1; i <= HOTBAR_SIZE; i++) {
       if (controls.wasPressed('Digit' + i)) inventory.select(i - 1);
@@ -161,7 +160,7 @@ function loop(now) {
   interaction.update();
   weapon.update(dt);
   // Gegner pausieren, wenn das Spiel nicht aktiv ist (Menü/Inventar offen)
-  if (controls.isLocked) spawner.update(dt);
+  if (controls.isActive()) spawner.update(dt);
   world.update(player.position);
 
   debug.update(dt, player);

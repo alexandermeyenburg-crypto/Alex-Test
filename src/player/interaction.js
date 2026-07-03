@@ -35,7 +35,7 @@ export class BlockInteraction {
     this.direction = new THREE.Vector3();
 
     document.addEventListener('mousedown', (e) => {
-      if (!this.controls.isLocked || !this.enabled) return;
+      if (!this.controls.isActive() || !this.enabled) return;
       if (e.button === 0) this.breakBlock();
       else if (e.button === 2) this.placeBlock();
     });
@@ -43,7 +43,7 @@ export class BlockInteraction {
   }
 
   update() {
-    if (!this.controls.isLocked || !this.enabled) {
+    if (!this.controls.isActive() || !this.enabled) {
       this.target = null;
       this.highlight.visible = false;
       return;

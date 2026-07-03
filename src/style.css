@@ -14,6 +14,11 @@ body {
   user-select: none;
 }
 
+/* Fallback-Modus ohne Pointer Lock: Cursor im Spiel ausblenden */
+body.nocursor {
+  cursor: none;
+}
+
 #app,
 #app canvas {
   position: absolute;
